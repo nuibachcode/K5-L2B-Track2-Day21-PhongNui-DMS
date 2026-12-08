@@ -1,46 +1,48 @@
-﻿# Day 21 DMS — TV2 working README
+# Bài lab DMS ngày 21 · Nhóm g03
 
-Status: TV2's c2 and independent c1-r2 work has been exported and checked. Group QC and the final group decision are pending TV1's c1/c3 exports.
+Nhóm đã phân xử overlap và chốt giữ `p26` ở vị trí hiện tại sau khi xem lại ảnh. Quyết định QC của bản `after` là **Release** cho mẫu đã duyệt. Báo cáo ghi cách TV1 dùng prelabel ban đầu rồi chỉnh hai ảnh LaPa trên CVAT. Xem [báo cáo](report.md), [quyết định QC](qc/qc_summary.json) và [phiếu review](qc/review_log.csv).
 
-## Environment
+## Phiên bản
 
-- Local CVAT: Community 2.83.0 (`http://localhost:8080`)
-- `dms_lab`: 1.1.0
-- Guideline: `dms-lab-v1.1`
-- Assignment code: TV2
+- CVAT Community 2.75.0 theo thông tin môi trường Windows trong `TEST_RESULTS.md`. TV2 ghi nhận CVAT Community 2.83.0 trên máy của mình. Định dạng ZIP xuất là CVAT XML 1.1.
+- Bộ công cụ `dms_lab` 1.1.0, guideline `dms-lab-v1.1` và Python 3.13.2 cho lượt QC tổng hợp.
 
-## CVAT tasks
+## Đóng góp
 
-| Task | ID | Work |
-|---|---:|---|
-| `day21-g03-state-g03-c2` | 80 | TV2 c2 video annotation |
-| `day21-g03-landmark-g03-c2` | 81 | TV2 c2 landmark task; group/UID and LaPa visibility reasons corrected |
-| `day21-g03-state-g03-c1-r2` | 82 | Independent c1 video annotation |
-| `day21-g03-landmark-g03-c1-r2` | 83 | Independent c1-r2 landmarks |
+| Thành viên | Đóng góp |
+|---|---|
+| TV1 | Phụ trách nhãn c1 và c3 trên CVAT, sửa thuộc tính vai trò ở ảnh LaPa c1, rà hai đoạn cuối clip và tập hợp ZIP để chạy QC. |
+| TV2 | Phụ trách nhãn c2 và bộ gán độc lập c1-r2, sửa group và thuộc tính nhãn c2, gửi hai lượt export và ghi báo cáo QC cho phần được giao. |
 
-## Export and QC outputs
+Nhóm có hai thành viên theo `TEAM_PLAN.md`. Công cụ hỗ trợ prelabel đã được dùng trên c1 và c3. Phần QC tự động và việc gom hồ sơ cũng có hỗ trợ của coding agent.
 
-- c2: `exports/tv2_c2_done` → `work/tv2_c2_done` → `reports/tv2_c2_done` (**0 flags**)
-- c1-r2: `exports/tv2_r2_final` → `work/tv2_r2_final` → `reports/tv2_r2_final` (**0 blocker, 0 error, 1 review**)
-- Review and form records: `qc/review_log.csv`, `qc/qc_form.csv`
-- TV2 summary: `submission/report.md`
+## Chạy lại
 
-The c1-r2 review is a clip-boundary event: frames 466–479 are eyes-closed and marked `partial_event`; the extracted 14-frame event remains `pending`, not a confirmed positive. The review log leaves its beyond-clip duration unresolved.
-
-## Reproduce exports/checks
+Chạy từ gốc repo sau khi đã cài `requirements.txt` và giải nén gói được cấp cho nhóm vào `data/`. Các lệnh dùng đúng bộ ZIP annotations-only đã gom trong hồ sơ.
 
 ```powershell
-.\.venv\Scripts\python.exe -m dms_lab export --manifest data/manifests --replica 1 --out exports/tv2_c2_done
-.\.venv\Scripts\python.exe -m dms_lab normalize --input exports/tv2_c2_done --out work/tv2_c2_done
-.\.venv\Scripts\python.exe -m dms_lab check --input work/tv2_c2_done --out reports/tv2_c2_done
-
-.\.venv\Scripts\python.exe -m dms_lab export --manifest data/manifests --replica 2 --out exports/tv2_r2_final
-.\.venv\Scripts\python.exe -m dms_lab normalize --input exports/tv2_r2_final --out work/tv2_r2_final
-.\.venv\Scripts\python.exe -m dms_lab check --input work/tv2_r2_final --out reports/tv2_r2_final
+python -m dms_lab normalize --input submission/exports/before --out work/reproduce/before
+python -m dms_lab check --input work/reproduce/before --out reports/reproduce/before
+python -m dms_lab normalize --input submission/exports/after --out work/reproduce/after
+python -m dms_lab check --input work/reproduce/after --out reports/reproduce/after
+python -m dms_lab normalize --input submission/exports/overlap --out work/reproduce/overlap
+python -m dms_lab compare --ref work/reproduce/after --pred work/reproduce/overlap --intersect --out reports/reproduce/agreement.json
 ```
 
-Exports are immutable; use a new output directory after any CVAT change.
+Để tính lại quyết định QC, lưu khối sau vào `work/reproduce/qc_input_after.yaml`. Sao chép thành `work/reproduce/qc_input_before.yaml` và thêm `systemic: true` vào mục `A_landmark_points` của bản `before` để ghi nhận lỗi gộp nhóm lặp trên cả bốn ảnh c2.
 
-## Limits / pending group work
+```yaml
+layers:
+  - {name: A_state_frames, sample_n: 62, confirmed_errors: 0}
+  - {name: A_landmark_points, sample_n: 13, confirmed_errors: 0}
+  - {name: B_events, sample_n: 2, confirmed_errors: 0}
+permission_ok: true
+reference_ok: true
+guideline_ok: true
+coverage_ok: true
+review_complete: true
+```
 
-Gold comparison and accuracy remain `not_evaluated`. The CLI summary field `by_annotator` remains n/a even though `data/manifests/assignments.csv` records TV2. TV1's c1/c3 before/after exports are needed for merged QC, independent c1 agreement, and the final group decision. This README is not the final group submission.
+```powershell
+python -m dms_lab qc --input work/reproduce/qc_input_after.yaml --before work/reproduce/qc_input_before.yaml --out reports/reproduce/qc_summary.json
+```
